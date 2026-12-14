@@ -17,6 +17,14 @@ def _starmap_runner(args):
     return run_cluster(*args)
 
 
+def task_args(skani, outdir, manifest, jobs):
+    """Expand cluster jobs into positional arguments for `run_cluster`."""
+    return [
+        (skani, cl_key, accs, manifest, outdir)
+        for cl_key, accs in jobs
+    ]
+
+
 def run_cluster(skani, cl_key, accs, manifest, outdir):
     paths = []
     for acc in accs:
@@ -134,7 +142,7 @@ def main():
     large_workers = max(1, min(args.large_workers, args.workers))
     with mp.Pool(large_workers) as pool:
         for cl, n in pool.imap_unordered(_starmap_runner,
-                                         task_args(large), chunksize=1):
+                                         task_args(args.skani, outdir, manifest, large), chunksize=1):
             if n >= 0:
                 print(f"LARGE {cl}: {n} ANI rows", flush=True)
             if n == 0:
@@ -142,7 +150,7 @@ def main():
 
     with mp.Pool(args.workers) as pool:
         for cl, n in pool.imap_unordered(_starmap_runner,
-                                         task_args(small), chunksize=4):
+                                         task_args(args.skani, outdir, manifest, small), chunksize=4):
             if n >= 0:
                 print(f"{cl}: {n} ANI rows", flush=True)
             if n == 0:
